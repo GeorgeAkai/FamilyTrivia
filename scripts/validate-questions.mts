@@ -51,6 +51,15 @@ for (const cat of RAW_CATEGORIES) {
   }
   console.log(`${cat.id.padEnd(12)} ${String(cat.questions.length).padStart(3)}  ${cat.emoji} ${cat.name}`);
 }
+// src/proxy.ts 404s any category not in ids.ts, so the two lists must match exactly.
+const idsPath = "../src/data/questions/ids.ts";
+const { CATEGORY_IDS } = (await import(idsPath)) as { CATEGORY_IDS: readonly string[] };
+const realIds = RAW_CATEGORIES.map((c) => c.id).join(",");
+if (CATEGORY_IDS.join(",") !== realIds) {
+  console.error(`✗ src/data/questions/ids.ts (${CATEGORY_IDS.join(",")}) doesn't match RAW_CATEGORIES (${realIds})`);
+  errors++;
+}
+
 console.log(`TOTAL ${total}`);
 if (errors) {
   console.error(`${errors} problem(s) found`);

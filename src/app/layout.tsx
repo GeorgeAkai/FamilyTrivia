@@ -34,7 +34,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <div className="absolute -right-28 top-1/3 size-96 animate-blob rounded-full bg-[#ff8fb1]/20 blur-3xl [animation-delay:-5s]" />
           <div className="absolute -bottom-32 left-1/4 size-96 animate-blob rounded-full bg-[#a78bfa]/25 blur-3xl [animation-delay:-9s]" />
         </div>
-        <div className="mx-auto min-h-dvh max-w-md">{children}</div>
+        {children}
         <ServiceWorker />
       </body>
     </html>

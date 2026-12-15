@@ -69,14 +69,16 @@ function Setup() {
   };
 
   return (
-    <main className="min-h-dvh pb-32">
-      <section className="rounded-b-[36px] bg-white px-5 pb-6 pt-[max(env(safe-area-inset-top),20px)] shadow-[0_20px_50px_-25px_rgb(20_30_110/0.5)]">
-        <div className="flex items-start justify-between">
+    <main className="mx-auto min-h-dvh max-w-md pb-32 md:grid md:max-w-6xl md:grid-cols-2 md:items-start md:gap-8 md:px-8 md:pb-16 md:pt-24">
+      <section className="rounded-b-[36px] bg-white px-5 pb-6 pt-[max(env(safe-area-inset-top),20px)] shadow-[0_20px_50px_-25px_rgb(20_30_110/0.5)] md:rounded-[36px] md:p-8">
+        <div className="flex items-start justify-between gap-3">
           <div className="animate-slide-up">
-            <h1 className="font-display text-4xl font-bold text-pinkish">Competition</h1>
-            <p className="font-bold text-slate-400">Take turns. Most points wins the trophy!</p>
+            <h1 className="font-display text-4xl font-bold text-pinkish md:text-5xl">Competition</h1>
+            <p className="font-bold text-slate-400 md:mt-1 md:text-lg">Take turns. Most points wins the trophy!</p>
           </div>
-          <SoundToggle />
+          <div className="md:hidden">
+            <SoundToggle />
+          </div>
         </div>
 
         <form
@@ -124,8 +126,9 @@ function Setup() {
         </ul>
       </section>
 
-      <h2 className="mt-6 px-5 font-display text-xl font-semibold text-white">Category</h2>
-      <div className="mt-3 flex flex-wrap gap-2 px-4">
+      <div className="md:sticky md:top-24">
+      <h2 className="mt-6 px-5 font-display text-xl font-semibold text-white md:mt-2 md:px-0 md:text-2xl">Pick a category</h2>
+      <div className="mt-3 flex flex-wrap gap-2 px-4 md:px-0">
         {[{ id: ALL, name: "Everything", emoji: "🎲" }, ...CATEGORIES].map((c) => (
           <button
             key={c.id}
@@ -134,14 +137,14 @@ function Setup() {
               sfx.tap();
               setCategory(c.id);
             }}
-            className={`press rounded-full px-4 py-2 text-sm font-extrabold transition ${category === c.id ? "scale-105 bg-white text-grape shadow-lg" : "bg-white/20 text-white"}`}
+            className={`press rounded-full px-4 py-2 text-sm font-extrabold transition ${category === c.id ? "scale-105 bg-white text-grape shadow-lg" : "bg-white/20 text-white hover:bg-white/30"}`}
           >
             {c.emoji} {c.name}
           </button>
         ))}
       </div>
 
-      <div className="mt-8 px-4">
+      <div className="mt-8 px-4 md:px-0">
         <button
           type="button"
           onClick={start}
@@ -153,6 +156,7 @@ function Setup() {
         <p className="mt-2 text-center text-sm font-bold text-white/80">
           {available === 0 ? "No new questions left here. Reset progress on the Home screen." : `${available} fresh questions ready`}
         </p>
+      </div>
       </div>
 
       <BottomNav />
@@ -233,68 +237,94 @@ function PlayingView({
   const catName = game.category === ALL ? "🎲 Everything" : `${CATEGORY_BY_ID[game.category]?.emoji} ${CATEGORY_BY_ID[game.category]?.name}`;
   const picked = game.picked ?? (preview?.id === q.id ? preview.i : null);
 
+  const choose = (i: number) => {
+    if (flipped || preview?.id === q.id) return;
+    setPreview({ id: q.id, i });
+    pick(i);
+  };
+
+  // Keyboard: A–D or 1–4 answer, Enter / → goes to the next player.
+  const keyRef = useRef({ choose, next, flipped });
+  useEffect(() => {
+    keyRef.current = { choose, next, flipped };
+  });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const k = e.key.toLowerCase();
+      const idx = "abcd".indexOf(k) >= 0 ? "abcd".indexOf(k) : "1234".indexOf(k);
+      if (idx >= 0 && k.length === 1) keyRef.current.choose(idx);
+      else if ((k === "enter" || k === "arrowright") && keyRef.current.flipped) {
+        e.preventDefault();
+        keyRef.current.next();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   return (
-    <main className="flex min-h-dvh flex-col pb-8">
+    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col pb-8 md:max-w-6xl md:px-4 md:pt-2">
       <TopBar
         title={catName}
         backHref="/"
         right={
-          <button type="button" onClick={end} className="press rounded-full bg-white px-3 py-2 text-xs font-extrabold text-pinkish shadow-sm">
+          <button type="button" onClick={end} className="press rounded-full bg-white px-3 py-2 text-xs font-extrabold text-pinkish shadow-sm hover:shadow-md md:px-4 md:text-sm">
             🏁 End game
           </button>
         }
       />
 
-      {/* Scoreboard */}
-      <div className="flex gap-2 overflow-x-auto px-4 py-2 [scrollbar-width:none]">
-        {game.players.map((p, i) => {
-          const active = i === game.turn;
-          return (
-            <div
-              key={p.id}
-              className={`flex shrink-0 items-center gap-2 rounded-full py-1 pl-1 pr-3 transition-all duration-300 ${active ? "scale-105 bg-white text-[#1f2550] shadow-lg" : "bg-white/20 text-white"}`}
-            >
-              <span className={`grid size-9 place-items-center rounded-full text-xl ${active ? "animate-wiggle bg-[#fff3c4]" : "bg-white/25"}`}>{p.avatar}</span>
-              <span className="max-w-20 truncate text-sm font-extrabold">{p.name}</span>
-              <span key={p.score} className={`grid min-w-7 place-items-center rounded-full px-1.5 font-display text-sm font-bold ${p.score ? "animate-bump" : ""} ${active ? "bg-sun text-[#4a3500]" : "bg-white/25"}`}>
-                {p.score}
-              </span>
+      <div className="md:mt-2 md:grid md:grid-cols-[17rem_minmax(0,1fr)] md:items-start md:gap-6 md:px-4 lg:grid-cols-[19rem_minmax(0,1fr)]">
+        <aside className="md:sticky md:top-6 md:flex md:flex-col md:gap-3">
+          {/* Turn banner */}
+          <div key={game.index} className="mx-4 mt-2 flex animate-turn items-center gap-3 rounded-2xl bg-white/15 px-4 py-2 text-white md:mx-0 md:mt-0 md:flex-col md:py-5 md:text-center">
+            <span className="animate-float text-4xl md:text-6xl">{player.avatar}</span>
+            <div className="min-w-0">
+              <p className="text-xs font-extrabold uppercase tracking-widest text-white/70">Question {game.index + 1}</p>
+              <p className="truncate font-display text-2xl font-semibold md:text-3xl">{player.name}&apos;s turn!</p>
             </div>
-          );
-        })}
-      </div>
+          </div>
 
-      {/* Turn banner */}
-      <div key={game.index} className="mx-4 mt-2 flex animate-turn items-center gap-3 rounded-2xl bg-white/15 px-4 py-2 text-white">
-        <span className="animate-float text-4xl">{player.avatar}</span>
-        <div className="min-w-0">
-          <p className="text-xs font-extrabold uppercase tracking-widest text-white/70">Question {game.index + 1}</p>
-          <p className="truncate font-display text-2xl font-semibold">{player.name}&apos;s turn!</p>
-        </div>
-      </div>
+          {/* Scoreboard: a scrolling row on phones, a list on desktop */}
+          <div className="flex gap-2 overflow-x-auto px-4 py-2 [scrollbar-width:none] md:flex-col md:overflow-visible md:rounded-2xl md:bg-white/10 md:p-3">
+            <p className="hidden px-1 text-xs font-extrabold uppercase tracking-widest text-white/70 md:block">Scoreboard</p>
+            {game.players.map((p, i) => {
+              const active = i === game.turn;
+              return (
+                <div
+                  key={p.id}
+                  className={`flex shrink-0 items-center gap-2 rounded-full py-1 pl-1 pr-3 transition-all duration-300 md:rounded-2xl md:py-1.5 ${active ? "scale-105 bg-white text-[#1f2550] shadow-lg md:scale-100" : "bg-white/20 text-white"}`}
+                >
+                  <span className={`grid size-9 shrink-0 place-items-center rounded-full text-xl ${active ? "animate-wiggle bg-[#fff3c4]" : "bg-white/25"}`}>{p.avatar}</span>
+                  <span className="max-w-20 truncate text-sm font-extrabold md:max-w-none md:flex-1">{p.name}</span>
+                  <span key={p.score} className={`grid min-w-7 place-items-center rounded-full px-1.5 font-display text-sm font-bold ${p.score ? "animate-bump" : ""} ${active ? "bg-sun text-[#4a3500]" : "bg-white/25"}`}>
+                    {p.score}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
 
-      <div key={q.id} className="mt-3 animate-slide-up px-4">
-        <QuestionCard
-          q={q}
-          category={CATEGORY_BY_ID[q.categoryId]}
-          label={`${player.avatar} ${player.name}`}
-          flipped={flipped}
-          picked={picked}
-          onPick={(i) => {
-            if (flipped || preview?.id === q.id) return;
-            setPreview({ id: q.id, i });
-            pick(i);
-          }}
-        />
-      </div>
+          <p className="hidden px-1 text-sm font-bold text-white/70 md:block">
+            Keys: <kbd className="rounded-md bg-white/20 px-1.5">A</kbd>–<kbd className="rounded-md bg-white/20 px-1.5">D</kbd> answer · <kbd className="rounded-md bg-white/20 px-1.5">Enter</kbd> next
+          </p>
+        </aside>
 
-      {flipped && (
-        <div className="mt-5 px-4">
-          <button type="button" onClick={next} className="press w-full animate-pop-in rounded-2xl bg-linear-to-r from-[#6b5bd6] to-[#8b5cf6] py-4 font-display text-lg font-semibold text-white shadow-lg">
-            Next: {nextPlayer.avatar} {nextPlayer.name}&apos;s turn ➜
-          </button>
-        </div>
-      )}
+        <section className="min-w-0">
+          <div key={q.id} className="mt-3 animate-slide-up px-4 md:mt-0 md:px-0">
+            <QuestionCard q={q} category={CATEGORY_BY_ID[q.categoryId]} label={`${player.avatar} ${player.name}`} flipped={flipped} picked={picked} onPick={choose} />
+          </div>
+
+          {flipped && (
+            <div className="mt-5 px-4 md:px-0">
+              <button type="button" onClick={next} className="press w-full animate-pop-in rounded-2xl bg-linear-to-r from-[#6b5bd6] to-[#8b5cf6] py-4 font-display text-lg font-semibold text-white shadow-lg">
+                Next: {nextPlayer.avatar} {nextPlayer.name}&apos;s turn ➜
+              </button>
+            </div>
+          )}
+        </section>
+      </div>
     </main>
   );
 }
@@ -331,8 +361,8 @@ function Results({ game }: { game: Game }) {
 
   useEffect(() => {
     sfx.fanfare();
-    const a = setTimeout(() => sfx.cheer(3), 1100);
-    const b = setTimeout(() => sfx.applause(2.5), 3600);
+    const a = setTimeout(() => sfx.cheer(5), 1500);
+    const b = setTimeout(() => sfx.applause(4), 4800);
     return () => {
       clearTimeout(a);
       clearTimeout(b);
@@ -353,20 +383,22 @@ function Results({ game }: { game: Game }) {
   const height = (p: Player) => ["h-32", "h-24", "h-16"][Math.min(rankOf(p) - 1, 2)];
 
   return (
-    <main className="min-h-dvh px-4 pb-12 pt-[max(env(safe-area-inset-top),20px)] text-white">
+    <main className="mx-auto min-h-dvh max-w-md px-4 pb-12 pt-[max(env(safe-area-inset-top),20px)] text-white md:max-w-6xl md:px-8">
       <Confetti key={confettiKey} count={140} />
       <div className="flex justify-end">
         <SoundToggle light />
       </div>
 
+      <div className="lg:grid lg:grid-cols-2 lg:items-center lg:gap-12">
+      <div>
       {/* Winner hero */}
       <section className="flex flex-col items-center text-center">
         <div className="relative grid place-items-center">
-          <div className="rays absolute size-96 rounded-full" />
+          <div className="rays absolute size-[min(24rem,100vw)] rounded-full md:size-[30rem]" />
           <Trophy size={180} className="animate-trophy" />
         </div>
         <p className="mt-2 animate-pop-in text-5xl [animation-delay:700ms]">{winners.map((w) => w.avatar).join(" ")}</p>
-        <h1 className="mt-1 animate-pop-in font-display text-4xl font-bold leading-tight [animation-delay:850ms]">
+        <h1 className="mt-1 animate-pop-in font-display text-4xl font-bold leading-tight [animation-delay:850ms] md:text-5xl">
           {winners.length === 1 ? `${winners[0].name} wins!` : topScore === 0 ? "Everybody tied!" : "It's a tie!"}
         </h1>
         <p className="mt-1 animate-slide-up font-bold text-white/85 [animation-delay:1000ms]">
@@ -398,9 +430,11 @@ function Results({ game }: { game: Game }) {
           ))}
         </section>
       )}
+      </div>
 
+      <div className="mx-auto w-full max-w-xl">
       {/* Everyone */}
-      <section className="mt-6 flex flex-col gap-2">
+      <section className="mt-6 flex flex-col gap-2 lg:mt-0">
         {ranked.map((p, i) => {
           const win = rankOf(p) === 1;
           return (
@@ -438,7 +472,7 @@ function Results({ game }: { game: Game }) {
           type="button"
           onClick={() => {
             setConfettiKey((k) => k + 1);
-            sfx.cheer(2.5);
+            sfx.cheer(4);
           }}
           className="press rounded-2xl bg-white/20 py-3 font-bold"
         >
@@ -465,6 +499,8 @@ function Results({ game }: { game: Game }) {
           Home
         </Link>
       </section>
+      </div>
+      </div>
     </main>
   );
 }

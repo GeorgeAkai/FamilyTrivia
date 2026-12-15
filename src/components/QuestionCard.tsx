@@ -36,7 +36,7 @@ function Choice({ i, text, state, onClick }: { i: number; text: string; state: "
     <Tag
       type={onClick ? "button" : undefined}
       onClick={onClick}
-      className={`press flex w-full items-center gap-3 rounded-2xl border-2 px-3 py-3 text-left text-base font-bold shadow-sm transition-all duration-300 ${styles}`}
+      className={`press flex w-full min-w-0 items-center gap-3 rounded-2xl border-2 px-3 py-3 text-left text-base font-bold shadow-sm transition-all duration-300 md:py-4 md:text-lg ${onClick ? "cursor-pointer hover:border-[#5b8cff] hover:bg-[#f6f8ff]" : ""} ${styles}`}
       style={{ animationDelay: state === "idle" ? `${i * 60}ms` : undefined }}
     >
       <span className={`grid size-8 shrink-0 place-items-center rounded-xl font-display text-sm ${letter}`}>{LETTERS[i]}</span>
@@ -69,9 +69,9 @@ export function QuestionCard({ q, category, label, flipped, picked = null, onFli
           aria-hidden={flipped}
         >
           {header}
-          <div className="flex flex-1 flex-col gap-4 p-5">
-            <h2 className="font-display text-[1.45rem] font-semibold leading-tight text-[#1f2550]">{q.question}</h2>
-            <div className="flex flex-col gap-2.5">
+          <div className="flex flex-1 flex-col gap-4 p-5 md:gap-6 md:p-8">
+            <h2 className="font-display text-[1.45rem] font-semibold leading-tight text-[#1f2550] md:text-3xl">{q.question}</h2>
+            <div className="grid gap-2.5 md:grid-cols-2 md:gap-3">
               {q.choices.map((c, i) => (
                 <Choice
                   key={i}
@@ -96,11 +96,11 @@ export function QuestionCard({ q, category, label, flipped, picked = null, onFli
           aria-hidden={!flipped}
         >
           {header}
-          <div className="flex flex-1 flex-col gap-4 p-5">
+          <div className="flex flex-1 flex-col gap-4 p-5 md:gap-6 md:p-8">
             {familyMode ? (
               <div className="text-center">
                 <p className="text-sm font-bold uppercase tracking-widest text-[#8a93c9]">The answer is</p>
-                <p className="font-display text-3xl font-semibold text-[#3346b8]">
+                <p className="font-display text-3xl font-semibold text-[#3346b8] md:text-4xl">
                   {LETTERS[q.correctIndex]}. {q.choices[q.correctIndex]}
                 </p>
               </div>
@@ -112,7 +112,7 @@ export function QuestionCard({ q, category, label, flipped, picked = null, onFli
                 </p>
               </div>
             )}
-            <div className="flex flex-col gap-2">
+            <div className="grid gap-2 md:grid-cols-2 md:gap-3">
               {q.choices.map((c, i) => (
                 <Choice
                   key={i}
@@ -122,7 +122,7 @@ export function QuestionCard({ q, category, label, flipped, picked = null, onFli
                 />
               ))}
             </div>
-            <div className="mt-auto flex gap-3 rounded-2xl bg-[#fff8db] p-4 text-[0.95rem] font-semibold leading-snug text-[#6b5400]">
+            <div className="mt-auto flex gap-3 rounded-2xl bg-[#fff8db] p-4 text-[0.95rem] font-semibold leading-snug text-[#6b5400] md:text-lg">
               <span className="text-xl">💡</span>
               <p>{q.explanation}</p>
             </div>

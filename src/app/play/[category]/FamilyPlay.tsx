@@ -21,7 +21,7 @@ export function FamilyPlay({ categoryId }: { categoryId: string }) {
   const meta = CATEGORY_BY_ID[categoryId];
   const title = categoryId === ALL ? "🎲 Shuffle All" : `${meta.emoji} ${meta.name}`;
   return (
-    <main className="flex min-h-dvh flex-col">
+    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col md:max-w-3xl md:pt-4">
       <TopBar title={title} />
       {hydrated ? <Deck categoryId={categoryId} /> : <div className="m-4 h-[480px] animate-pulse rounded-[28px] bg-white/20" />}
     </main>
@@ -58,7 +58,7 @@ function Deck({ categoryId }: { categoryId: string }) {
     if (finished && pos > 0 && !celebrated.current) {
       celebrated.current = true;
       sfx.fanfare();
-      setTimeout(() => sfx.cheer(2.5), 900);
+      setTimeout(() => sfx.cheer(4), 1400);
     }
   }, [finished, pos]);
 
@@ -105,7 +105,7 @@ function Deck({ categoryId }: { categoryId: string }) {
       <div className="flex flex-1 flex-col items-center px-6 pb-10 pt-6 text-center text-white">
         {pos > 0 && <Confetti key={celebrate} />}
         <div className="relative grid place-items-center">
-          <div className="rays absolute size-80 rounded-full" />
+          <div className="rays absolute size-[min(20rem,100vw)] rounded-full md:size-[28rem]" />
           <Trophy size={190} className="animate-trophy" />
         </div>
         <h2 className="mt-4 animate-pop-in font-display text-4xl font-bold [animation-delay:400ms]">
@@ -183,6 +183,9 @@ function Deck({ categoryId }: { categoryId: string }) {
           </button>
         )}
       </div>
+      <p className="mt-4 hidden text-center text-sm font-bold text-white/70 md:block">
+        <kbd className="rounded-md bg-white/20 px-1.5 py-0.5">Space</kbd> flip · <kbd className="rounded-md bg-white/20 px-1.5 py-0.5">→</kbd> next
+      </p>
     </div>
   );
 }

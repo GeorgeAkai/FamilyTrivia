@@ -1,7 +1,8 @@
 // Family Trivia service worker: makes the app installable and playable offline.
-const VERSION = "v1";
+const VERSION = "v2";
 const CACHE = `family-trivia-${VERSION}`;
-const PRECACHE = ["/", "/play/all", "/compete", "/manifest.webmanifest", "/icon.svg", "/icon-192.png", "/icon-512.png"];
+const SOUNDS = ["tap", "choose", "flip", "correct", "wrong", "turn", "win", "cheer", "applause"].map((s) => `/sounds/${s}.mp3`);
+const PRECACHE = ["/", "/play/all", "/compete", "/manifest.webmanifest", "/icon.svg", "/icon-192.png", "/icon-512.png", ...SOUNDS];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
